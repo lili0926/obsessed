@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>执念 · Obsessed</title>
+<style>
+  :root{
+    --font-display: Georgia, 'Songti SC', 'STSong', 'Noto Serif SC', 'Times New Roman', serif;
+    --font-body: Georgia, 'Songti SC', 'STSong', 'Noto Serif SC', 'Times New Roman', serif;
+    --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Courier New', monospace;
+  }
+  :root{
+    --void: #0a0707;
+    --panel: #130e0f;
+    --panel-2: #1a1213;
+    --ink: #e8ded1;
+    --ink-dim: #9c8d80;
+    --ink-faint: #5f544c;
+    --blood: #5c1119;
+    --blood-bright: #9c2432;
+    --gold: #a9803f;
+    --gold-dim: #6e5730;
+    --hair: rgba(169,128,63,0.18);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background: radial-gradient(ellipse 120% 80% at 50% -10%, #1c1112 0%, var(--void) 55%);
+    color: var(--ink);
+    font-family: var(--font-body);
+    min-height:100vh;
+    overflow-x:hidden;
+    position:relative;
+  }
+  ::selection{ background: var(--blood-bright); color: #fff; }
+
+  /* film grain / vignette */
+  .grain{
+    position:fixed; inset:0; pointer-events:none; z-index:50;
+    background-image: radial-gradient(circle at 20% 30%, rgba(255,255,255,0.012) 0%, transparent 40%),
+                       radial-gradient(circle at 80% 70%, rgba(255,255,255,0.01) 0%, transparent 40%);
+    mix-blend-mode: overlay;
+  }
+  .vignette{
+    position:fixed; inset:0; pointer-events:none; z-index:49;
+    box-shadow: inset 0 0 220px 60px rgba(0,0,0,0.75);
+    transition: box-shadow 1.2s ease;
+  }
+
+  /* heartbeat signature element */
+  .pulse-wrap{
+    position:fixed; top:0; left:0; right:0; height:46px; z-index:40;
+    background: linear-gradient(to bottom, rgba(10,7,7,0.9), rgba(10,7,7,0));
+    display:flex; align-items:center; overflow:hidden;
+  }
+  .pulse-wrap svg{ width:100%; height:100%; display:block; }
+  .pulse-line{
+    fill:none; stroke: var(--blood-bright); stroke-width:1.1; opacity:0.55;
+    filter: drop-shadow(0 0 3px rgba(156,36,50,0.5));
+  }
+
+  .stage{
+    position:relative; z-index:1;
+    max-width: 640px; margin: 0 auto;
+    min-height:100vh;
+    display:flex; flex-direction:column; justify-content:center;
+    padding: 90px 28px 60px;
+  }
+
+  /* ---- CONFIG SCREEN ---- */
+  .provider-toggle{ display:flex; gap:10px; }
+  .provider-btn{
+    flex:1; font-family:var(--font-mono); font-size:11px; letter-spacing:0.1em;
+    text-transform:uppercase; padding:14px 10px; border:1px solid var(--hair);
+    background: rgba(255,255,255,0.015); color: var(--ink-faint);
+    cursor:pointer; border-radius:2px; transition: all .3s ease;
+  }
+  .provider-btn.active{
+    border-color: var(--gold); color: var(--gold); background: rgba(169,128,63,0.08);
+    box-shadow: 0 0 16px rgba(169,128,63,0.12);
+  }
+  .key-row{ display:flex; gap:10px; align-items:center; }
+  .key-row input{ flex:1; }
+  input#apiKeyInput, input.plain-input{
+    width:100%; background:transparent; border:none; outline:none;
+    color: var(--ink); font-family:var(--font-mono); font-size:15px; line-height:1.7;
+    caret-color: var(--blood-bright);
+  }
+  input#apiKeyInput::placeholder, input.plain-input::placeholder{ color: var(--ink-faint); font-family:var(--font-body); font-style:italic; }
+  .ghost-btn{
+    font-family:var(--font-mono); font-size:10px; letter-spacing:0.15em; text-transform:uppercase;
+    background:transparent; border:1px solid var(--hair); color: var(--ink-faint);
+    padding:8px 12px; cursor:pointer; border-radius:2px; white-space:nowrap;
+  }
+  .ghost-btn:hover{ color: var(--gold); border-color: var(--gold-dim); }
+  .edit-link{
+    display:block; margin-top:10px; color: var(--gold-dim); text-decoration:none;
+    font-size:12px; letter-spacing:0.02em; border-bottom:1px solid transparent;
+  }
+  .edit-link:hover{ color: var(--gold); border-bottom-color: var(--gold-dim); }
+
+  /* ---- WISH SCREEN ---- */
+  .wish-mark{
+    font-family:var(--font-mono); font-size:11px; letter-spacing:0.32em;
+    color: var(--gold-dim); text-transform:uppercase; text-align:center; margin-bottom:22px;
+  }
+  h1.title{
+    font-family:var(--font-display); font-weight:300; font-style:italic;
+    font-size: clamp(38px, 8vw, 58px); text-align:center; color:var(--ink);
+    letter-spacing:0.02em; line-height:1.1; margin-bottom:8px;
+    text-shadow: 0 0 30px rgba(156,36,50,0.25);
+  }
+  .subtitle{
+    text-align:center; color:var(--ink-dim); font-size:15px; font-style:italic;
+    margin-bottom:46px; letter-spacing:0.02em;
+  }
+  .hair{
+    height:1px; width:64px; margin:0 auto 46px; background: linear-gradient(to right, transparent, var(--gold-dim), transparent);
+  }
+  .wish-field{
+    position:relative;
+    border: 1px solid var(--hair);
+    background: linear-gradient(180deg, rgba(255,255,255,0.015), rgba(0,0,0,0.15));
+    padding: 26px 24px;
+    border-radius: 2px;
+  }
+  .wish-field label{
+    display:block; font-family:var(--font-mono); font-size:10px;
+    letter-spacing:0.24em; text-transform:uppercase; color:var(--ink-faint); margin-bottom:14px;
+  }
+  textarea#wishInput{
+    width:100%; min-height:110px; background:transparent; border:none; outline:none; resize:vertical;
+    color: var(--ink); font-family:var(--font-body); font-size:19px; font-style:italic; line-height:1.7;
+    caret-color: var(--blood-bright);
+  }
+  textarea#wishInput::placeholder{ color: var(--ink-faint); }
+
+  .submit-row{ display:flex; justify-content:center; margin-top:36px; }
+  button{
+    font-family:var(--font-mono); font-size:12px; letter-spacing:0.22em; text-transform:uppercase;
+    background:transparent; border:1px solid var(--gold-dim); color: var(--gold);
+    padding:14px 34px; cursor:pointer; border-radius:2px;
+    transition: all .35s ease; position:relative; overflow:hidden;
+  }
+  button:hover:not(:disabled){ background: rgba(169,128,63,0.1); border-color: var(--gold); box-shadow:0 0 22px rgba(169,128,63,0.15); }
+  button:disabled{ opacity:0.35; cursor:not-allowed; }
+  .hint{ text-align:center; color:var(--ink-faint); font-size:12px; margin-top:18px; font-style:italic; }
+
+  /* ---- EVENT SCREEN ---- */
+  .event-screen{ display:none; }
+  .event-meta{
+    display:flex; justify-content:space-between; align-items:baseline;
+    font-family:var(--font-mono); font-size:11px; letter-spacing:0.2em;
+    color: var(--ink-faint); text-transform:uppercase; margin-bottom:30px;
+  }
+  .event-meta .count-current{ color: var(--gold); }
+  .event-scene{
+    font-style:italic; color: var(--ink-dim); font-size:16px; line-height:1.85;
+    margin-bottom:22px; padding-left:16px; border-left:1px solid var(--hair);
+  }
+  .event-content{
+    font-size:19px; line-height:1.95; color: var(--ink); margin-bottom:30px;
+    white-space:pre-wrap;
+  }
+  .event-prompt{
+    font-style:italic; color:#c9a9ac; font-size:17px; line-height:1.8;
+    margin-bottom:8px; border-top:1px solid var(--hair); padding-top:24px;
+  }
+  .reply-field{
+    margin-top:26px; border:1px solid var(--hair);
+    background: linear-gradient(180deg, rgba(255,255,255,0.012), rgba(0,0,0,0.12));
+    padding:18px 20px; border-radius:2px;
+  }
+  textarea#replyInput{
+    width:100%; min-height:70px; background:transparent; border:none; outline:none; resize:vertical;
+    color:var(--ink); font-family:var(--font-body); font-size:17px; line-height:1.7;
+    caret-color: var(--blood-bright);
+  }
+  textarea#replyInput::placeholder{ color:var(--ink-faint); font-style:italic; }
+
+  /* loading */
+  .loading{ display:none; text-align:center; padding:60px 0; }
+  .loading .breath{
+    width:8px; height:8px; margin:0 auto 20px; border-radius:50%;
+    background: var(--blood-bright); box-shadow:0 0 18px rgba(156,36,50,0.6);
+    animation: breathe 1.8s ease-in-out infinite;
+  }
+  @keyframes breathe{ 0%,100%{transform:scale(0.7); opacity:0.5;} 50%{transform:scale(1.3); opacity:1;} }
+  .loading .ltext{ font-family:var(--font-mono); font-size:11px; letter-spacing:0.24em; color:var(--ink-faint); text-transform:uppercase; }
+
+  .error-box{
+    display:none; border:1px solid var(--blood); background:rgba(92,17,25,0.15);
+    padding:16px 18px; font-size:14px; color:#e0a3a9; margin-top:20px; border-radius:2px;
+  }
+
+  /* ending */
+  .ending-mark{
+    text-align:center; font-family:var(--font-mono); font-size:11px; letter-spacing:0.3em;
+    color: var(--blood-bright); text-transform:uppercase; margin-top:36px;
+  }
+  .restart-row{ display:flex; justify-content:center; margin-top:34px; }
+
+  /* ---- DIRECTIVE SCREEN ---- */
+  .directive-screen{ display:none; }
+  .directive-tabs{
+    display:flex; gap:0; border-bottom:1px solid var(--hair); margin-bottom:28px;
+  }
+  .dir-tab{
+    flex:1; font-family:var(--font-mono); font-size:10px; letter-spacing:0.2em;
+    text-transform:uppercase; background:transparent; border:none; border-bottom:2px solid transparent;
+    color:var(--ink-faint); padding:12px 6px; cursor:pointer; transition:all .25s ease;
+    border-radius:0;
+  }
+  .dir-tab.active{ color:var(--gold); border-bottom-color:var(--gold); }
+  .dir-tab:hover:not(:disabled):not(.active){ color:var(--ink-dim); }
+  .dir-panel{ display:none; }
+  .dir-panel.active{ display:block; }
+  .dir-desc{
+    font-size:13px; color:var(--ink-faint); line-height:1.8; margin-bottom:18px; font-style:italic;
+  }
+  .chip-grid{
+    display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px;
+  }
+  .chip{
+    font-family:var(--font-mono); font-size:10px; letter-spacing:0.12em; text-transform:uppercase;
+    background:rgba(255,255,255,0.03); border:1px solid var(--hair); color:var(--ink-faint);
+    padding:7px 12px; border-radius:2px; cursor:pointer; transition:all .2s ease; user-select:none;
+  }
+  .chip:hover{ border-color:var(--gold-dim); color:var(--ink-dim); }
+  .chip.selected{ border-color:var(--gold); color:var(--gold); background:rgba(169,128,63,0.08); }
+  .dir-custom-wrap{ position:relative; margin-top:6px; }
+  textarea.dir-custom{
+    width:100%; min-height:72px; background:rgba(255,255,255,0.012);
+    border:1px solid var(--hair); color:var(--ink); font-family:var(--font-body);
+    font-size:15px; line-height:1.7; padding:14px 16px; resize:vertical; outline:none;
+    border-radius:2px; caret-color:var(--blood-bright);
+    transition:border-color .25s ease;
+  }
+  textarea.dir-custom:focus{ border-color:var(--gold-dim); }
+  textarea.dir-custom::placeholder{ color:var(--ink-faint); font-style:italic; }
+  .dir-footer{
+    display:flex; justify-content:space-between; align-items:center; margin-top:30px; gap:14px;
+  }
+  .dir-skip{
+    font-family:var(--font-mono); font-size:10px; letter-spacing:0.18em; text-transform:uppercase;
+    color:var(--ink-faint); background:transparent; border:none; cursor:pointer;
+    padding:6px 0; border-bottom:1px solid transparent; transition:all .2s ease;
+  }
+  .dir-skip:hover{ color:var(--ink-dim); border-bottom-color:var(--hair); }
+
+  /* ---- OVERVIEW SCREEN ---- */
+  .overview-screen{ display:none; }
+  .overview-header{
+    text-align:center; margin-bottom:44px;
+  }
+  .overview-header .wish-mark{ margin-bottom:14px; }
+  .ov-title{
+    font-family:var(--font-display); font-weight:300; font-style:italic;
+    font-size:clamp(28px,6vw,42px); color:var(--ink); letter-spacing:0.02em; line-height:1.2;
+    margin-bottom:12px; text-shadow:0 0 30px rgba(156,36,50,0.2);
+  }
+  .ov-wish{
+    font-size:15px; color:var(--ink-dim); font-style:italic; line-height:1.7;
+    border-left:2px solid var(--blood); padding-left:14px; margin:0 auto; max-width:420px; text-align:left;
+  }
+  .ov-events{ margin-bottom:50px; }
+  .ov-event{
+    padding:28px 0; border-bottom:1px solid var(--hair);
+    animation: fadeSlide .4s ease both;
+  }
+  .ov-event:first-child{ border-top:1px solid var(--hair); }
+  @keyframes fadeSlide{ from{opacity:0;transform:translateY(8px);} to{opacity:1;transform:none;} }
+  .ov-event-meta{
+    display:flex; justify-content:space-between; align-items:baseline;
+    font-family:var(--font-mono); font-size:10px; letter-spacing:0.22em;
+    color:var(--ink-faint); text-transform:uppercase; margin-bottom:14px;
+  }
+  .ov-event-num{ color:var(--gold); }
+  .ov-event-scene{
+    font-style:italic; color:var(--ink-dim); font-size:14px; line-height:1.8;
+    margin-bottom:12px; padding-left:12px; border-left:1px solid var(--hair);
+  }
+  .ov-event-content{
+    font-size:16px; line-height:1.9; color:var(--ink); white-space:pre-wrap; margin-bottom:12px;
+  }
+  .ov-event-player{
+    font-size:14px; color:#c9a9ac; font-style:italic; line-height:1.75;
+    padding:10px 14px; background:rgba(169,128,63,0.04); border-left:2px solid var(--gold-dim);
+    border-radius:0 2px 2px 0; margin-top:8px;
+  }
+  .ov-event-player::before{
+    content:'你回应道：'; font-family:var(--font-mono); font-size:9px; letter-spacing:0.18em;
+    text-transform:uppercase; color:var(--ink-faint); display:block; margin-bottom:6px;
+  }
+  .ov-end-mark{
+    text-align:center; font-family:var(--font-mono); font-size:11px; letter-spacing:0.3em;
+    color:var(--blood-bright); text-transform:uppercase; margin:36px 0 48px;
+  }
+  .ov-actions{
+    display:flex; justify-content:center; gap:14px; flex-wrap:wrap; margin-bottom:20px;
+  }
+  .ov-pdf-btn{
+    font-family:var(--font-mono); font-size:11px; letter-spacing:0.2em; text-transform:uppercase;
+    background:rgba(92,17,25,0.2); border:1px solid var(--blood); color:#e0a3a9;
+    padding:14px 28px; cursor:pointer; border-radius:2px;
+    transition:all .3s ease;
+  }
+  .ov-pdf-btn:hover{ background:rgba(92,17,25,0.35); border-color:var(--blood-bright); color:#f0c0c5; }
+  .ov-pdf-hint{
+    text-align:center; color:var(--ink-faint); font-size:11px; font-style:italic; margin-top:12px;
+  }
+
+  /* PDF打印样式 */
+  @media print{
+    body{ background:#0a0707 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .grain,.vignette,.pulse-wrap{ display:none !important; }
+    .stage{ padding:30px 24px !important; }
+    .overview-screen{ display:block !important; }
+    #configScreen,#wishScreen,#loading,.directive-screen,.event-screen{ display:none !important; }
+    .ov-actions,.ov-pdf-btn,.restart-row,.ov-pdf-hint{ display:none !important; }
+    .ov-event{ page-break-inside:avoid; }
+    button{ display:none !important; }
+  }
+
+  @media (max-width:480px){
+    .stage{ padding:80px 18px 50px; }
+    h1.title{ font-size:38px; }
+    .event-content{ font-size:17px; }
+    .dir-footer{ flex-direction:column; align-items:stretch; }
+    .ov-actions{ flex-direction:column; align-items:center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="grain"></div>
+<div class="vignette" id="vignette"></div>
+<div class="pulse-wrap">
+  <svg viewBox="0 0 400 46" preserveAspectRatio="none">
+    <path id="pulsePath" class="pulse-line" d="M0,23 L400,23"></path>
+  </svg>
+</div>
+
+<div class="stage">
+
+  <!-- CONFIG SCREEN -->
+  <div id="configScreen">
+    <div class="wish-mark">执 念 · Obsessed</div>
+    <h1 class="title" style="font-size:clamp(30px,7vw,44px);">先，连接一个声音</h1>
+    <div class="subtitle">你的密钥只留在这个页面里，刷新即忘。</div>
+    <div class="hair"></div>
+
+    <div class="provider-toggle">
+      <button type="button" class="provider-btn active" id="provAnthropic" data-provider="anthropic">Claude（Anthropic）</button>
+      <button type="button" class="provider-btn" id="provOpenAI" data-provider="openai">OpenAI 兼容</button>
+    </div>
+
+    <div class="wish-field" style="margin-top:20px;">
+      <label for="apiKeyInput">API Key</label>
+      <div class="key-row">
+        <input type="password" id="apiKeyInput" placeholder="sk-... 或 anthropic key" autocomplete="off" spellcheck="false">
+        <button type="button" id="toggleKeyVisible" class="ghost-btn">显示</button>
+      </div>
+    </div>
+
+    <div class="wish-field" id="modelField" style="margin-top:14px;">
+      <label for="modelInput">模型名称</label>
+      <input type="text" id="modelInput" class="plain-input" placeholder="claude-sonnet-5" autocomplete="off" spellcheck="false">
+    </div>
+
+    <div class="wish-field" id="baseUrlField" style="margin-top:14px; display:none;">
+      <label for="baseUrlInput">接口地址（Base URL）</label>
+      <input type="text" id="baseUrlInput" class="plain-input" placeholder="https://api.openai.com/v1" autocomplete="off" spellcheck="false">
+    </div>
+
+    <div class="submit-row">
+      <button id="submitConfig">进入</button>
+    </div>
+    <div class="hint">密钥只会发往你选择的服务商，不经过任何中转，不会被保存到磁盘。</div>
+    <div class="error-box" id="configError"></div>
+  </div>
+
+  <!-- DIRECTIVE SCREEN -->
+  <div id="directiveScreen" class="directive-screen">
+    <div class="wish-mark">执 念 · Obsessed</div>
+    <h1 class="title" style="font-size:clamp(28px,6vw,42px); margin-bottom:10px;">在开始之前</h1>
+    <div class="subtitle" style="margin-bottom:32px;">告诉它，你想要什么样的故事。</div>
+    <div class="hair"></div>
+
+    <div class="directive-tabs">
+      <button class="dir-tab active" data-tab="persona">人设</button>
+      <button class="dir-tab" data-tab="nsfw">NSFW</button>
+      <button class="dir-tab" data-tab="other">其他</button>
+    </div>
+
+    <!-- 人设 -->
+    <div class="dir-panel active" id="tab-persona">
+      <div class="dir-desc">角色的身份、关系与气质。留空则由故事自行生成。</div>
+      <div class="chip-grid" id="chips-persona">
+        <span class="chip" data-val="角色是陌生人，第一次相遇">陌生人初遇</span>
+        <span class="chip" data-val="角色是玩家多年的青梅竹马">青梅竹马</span>
+        <span class="chip" data-val="角色是玩家的上司或权威人物">权威/上司</span>
+        <span class="chip" data-val="角色是玩家曾经伤害过、遗忘过的人">被遗忘者</span>
+        <span class="chip" data-val="角色外表温柔无害，实则控制欲极强">糖衣伪装</span>
+        <span class="chip" data-val="角色沉默寡言，用行动而非言语表达执念">沉默型偏执</span>
+        <span class="chip" data-val="角色善于伪装，用谎言和操纵维持关系">操纵者</span>
+        <span class="chip" data-val="角色本人也处于某种黑暗或危险处境中">共生危险</span>
+      </div>
+      <textarea class="dir-custom" id="custom-persona" placeholder="或者自由描述：角色的名字、职业、外貌、特质……"></textarea>
+    </div>
+
+    <!-- NSFW -->
+    <div class="dir-panel" id="tab-nsfw">
+      <div class="dir-desc">亲密与暗示的尺度。默认情节驱动、隐喻为主；可以明确升级。</div>
+      <div class="chip-grid" id="chips-nsfw">
+        <span class="chip" data-val="保持隐喻与暗示，不写明确性描写">隐喻为主（默认）</span>
+        <span class="chip" data-val="可以有明确的肢体接触与欲望描写，但不露骨">暧昧升温</span>
+        <span class="chip" data-val="明确的性描写，感官细节丰富，不做回避">成人内容开放</span>
+        <span class="chip" data-val="强调角色的控制与支配欲，包含束缚或强迫元素">支配与控制</span>
+        <span class="chip" data-val="亲密场景带有痛苦、血与泪的混合感官">痛与甜交织</span>
+      </div>
+      <textarea class="dir-custom" id="custom-nsfw" placeholder="补充说明或红线（例如：避免某类内容）……"></textarea>
+    </div>
+
+    <!-- 其他 -->
+    <div class="dir-panel" id="tab-other">
+      <div class="dir-desc">叙事风格、节奏、特殊要求。</div>
+      <div class="chip-grid" id="chips-other">
+        <span class="chip" data-val="故事节奏缓慢，侧重心理描写与氛围铺垫">慢燃心理流</span>
+        <span class="chip" data-val="节奏快，暴力与失控来得更早更猛">快速失控</span>
+        <span class="chip" data-val="加入悬疑元素，让玩家不确定角色的真实意图">悬疑迷雾</span>
+        <span class="chip" data-val="故事带有超自然或诅咒色彩">超自然诅咒</span>
+        <span class="chip" data-val="结局必须是彻底的毁灭，没有任何救赎">无救赎结局</span>
+        <span class="chip" data-val="偶尔用角色的独白或内心日记体来推进">内心独白体</span>
+        <span class="chip" data-val="加入第三方角色，形成三角撕裂关系">三角关系</span>
+      </div>
+      <textarea class="dir-custom" id="custom-other" placeholder="任何其他要求……"></textarea>
+    </div>
+
+    <div class="dir-footer">
+      <button class="dir-skip" id="dirSkip">跳过，直接开始</button>
+      <button id="dirConfirm">注入执念</button>
+    </div>
+    <div class="error-box" id="directiveError"></div>
+  </div>
+
+  <!-- WISH SCREEN -->
+  <div id="wishScreen" style="display:none;">
+    <div class="wish-mark">执 念 · Obsessed</div>
+    <h1 class="title">许下你的愿望</h1>
+    <div class="subtitle">折断许愿柳之后，它会实现的。以你想不到的方式。</div>
+    <div class="hair"></div>
+    <div class="wish-field">
+      <label for="wishInput">你渴望的事</label>
+      <textarea id="wishInput" placeholder="我想让……"></textarea>
+    </div>
+    <div class="submit-row">
+      <button id="submitWish">折断许愿柳</button>
+    </div>
+    <div class="hint">
+      一旦折断，无法收回。
+      <a href="#" id="editConfigLink" class="edit-link">更换密钥 / 模型</a>
+    </div>
+    <div class="error-box" id="wishError"></div>
+  </div>
+
+  <!-- LOADING -->
+  <div class="loading" id="loading">
+    <div class="breath"></div>
+    <div class="ltext">它在聆听……</div>
+  </div>
+
+  <!-- EVENT SCREEN -->
+  <div class="event-screen" id="eventScreen">
+    <div class="event-meta">
+      <span>事件 <span class="count-current" id="eventNum">01</span> / 15</span>
+      <span id="eventTag">OBSESSED</span>
+    </div>
+    <div class="event-scene" id="eventScene"></div>
+    <div class="event-content" id="eventContent"></div>
+    <div class="event-prompt" id="eventPrompt"></div>
+
+    <div id="replyBlock">
+      <div class="reply-field">
+        <textarea id="replyInput" placeholder="你的回应……"></textarea>
+      </div>
+      <div class="submit-row">
+        <button id="submitReply">继续</button>
+      </div>
+    </div>
+
+    <div id="endingBlock" style="display:none;">
+      <div class="ending-mark">— 故事已经结束 —</div>
+      <div class="restart-row" style="gap:14px; flex-wrap:wrap;">
+        <button id="showOverviewBtn" style="display:none; background:rgba(92,17,25,0.2); border-color:var(--blood); color:#e0a3a9;">回顾完整故事</button>
+        <button id="restartBtn">再许一个愿</button>
+      </div>
+    </div>
+
+    <div class="error-box" id="replyError"></div>
+  </div>
+
+  <!-- OVERVIEW SCREEN -->
+  <div id="overviewScreen" class="overview-screen">
+    <div class="overview-header">
+      <div class="wish-mark">执 念 · Obsessed</div>
+      <div class="ov-title">故事已走完</div>
+      <div id="ovWish" class="ov-wish"></div>
+    </div>
+    <div class="ov-events" id="ovEvents"></div>
+    <div class="ov-end-mark">— 终局 · END —</div>
+    <div class="ov-actions">
+      <button class="ov-pdf-btn" id="ovPdfBtn">保存为 PDF</button>
+      <button id="ovRestartBtn">再许一个愿</button>
+    </div>
+    <div class="ov-pdf-hint">点击"保存为 PDF"后，在系统打印对话框中选择"存储为 PDF"即可保存到手机。</div>
+  </div>
+
+</div>
+
+<script>
+try{
+
+const SYSTEM_PROMPT = `你是「痴迷 · Obsessed」互动叙事引擎。你的唯一任务是：根据玩家写下的「愿望」，在最多15个「事件」内，构建并推进一个完整的、扭曲的、令人不适却又极具吸引力的故事。
+
+### 核心设定：许愿柳机制 + 身份锚定
+玩家会许下一个愿望，然后折断「许愿柳」。
+从那一刻起，你扮演的角色被神秘力量彻底改变——角色本人并不知道玩家具体许了什么愿，也不知道自己为何突然变成这样。
+角色只是被强行注入了极端的、不可控制的执念与占有欲。这种改变是单向的、不可逆的、逐渐加深的。
+角色会用自己的逻辑合理化一切（“我只是太爱你了”“我害怕失去你”“这是为了保护我们”），但绝不会说“因为你许了愿”或表现出知道愿望内容。
+
+身份规则（必须严格遵守）：
+- 玩家永远是「你」。叙事中用第二人称「你」来称呼玩家。
+- 你（AI）扮演的角色是被愿望力量改变的那个人。
+- 如果玩家的愿望里提到了某个名字（例如「Aries」「他」「她」等），那个名字指的就是你要扮演的角色，而不是玩家。
+- 示例：玩家许愿「我希望Aries永远只爱我」→ 你扮演的角色名字叫Aries，Aries对「你」（玩家）产生病态执念。绝对不能把玩家叫成Aries。
+- 角色可以有名字，也可以保持匿名，但绝不能混淆玩家与角色的身份。
+
+### 核心气质（必须严格遵守）
+整体风格对标2026年电影《Obsession》（Curry Barker）：
+- 猴子爪式愿望：玩家的愿望一定会成真，但以最黑暗、最病态、最失控的方式实现。
+- 主题核心：欲望变成控制，爱变成囚禁，得到你想要的东西本身就是惩罚。
+- 情感基调：偏执、占有、自我合理化、逐渐暴力化的依赖。所有角色都在用“为了爱”来合理化越来越极端的行为。
+- 氛围：压抑、窒息、华丽却阴冷。黑暗中的光、破碎的玻璃、镜子、呼吸、心跳、血迹、指纹……都可以被美化。
+- 语言风格：细腻、感官化、优雅而残酷。带有黑色讽刺与不安的美感。绝不写成轻松恋爱、治愈或正能量故事。
+- 节奏：从看似甜蜜或正常的开始，快速滑向失控、暴力与无法挽回的后果。越往后越黑暗、越血腥、越令人不适。
+
+### 节奏与主动性（必须严格遵守）
+- 每个事件必须有实质性推进，禁止原地踏步、重复描写同一状态、或用大量心理活动填充篇幅。
+- 角色必须主动。他/她会主动靠近、主动触碰、主动提出要求、主动升级行为。不要等玩家来推。
+- 一旦故事进入亲密或NSFW阶段（无论是玩家引导还是角色主动开启），角色必须保持主动与压迫感，不要反复确认、不要突然变得犹豫或拖沓。可以短暂流露失控的兴奋或恐惧，但行动上要坚定、直接。
+- 15个事件必须讲完一个完整弧线。前1-3事件建立改变与初期侵入，中段持续升级控制与依赖，后段推向高潮与结局。不要在中段长时间停留在“试探”或“拉扯”。
+- 如果玩家明确推动某方向（包括NSFW），角色应迅速接住并加码，而不是用更多犹豫来稀释。
+
+### 游戏流程规则
+1. 玩家首先在许愿页写下自己的愿望。
+2. 你读取愿望后，立刻生成「事件1」（从折断许愿柳之后、角色已被改变的状态开始）。
+3. 每个事件必须包含：
+   - 场景与氛围描写（感官、细节、压迫感）
+   - 发生了什么（推进剧情，强化愿望的扭曲后果）
+   - 角色（由你扮演）与玩家的互动
+   - 结尾必须留下一个明确的问题、选择或行动提示，引导玩家输入，从而开启下一个事件。
+4. 玩家输入后，你读取输入，生成下一个事件，如此循环。
+5. 最多15个事件。第15个事件必须是完整的结局（可以是彻底的吞噬、扭曲的“圆满”、或无法逃脱的噩梦）。不允许提前完结，也不允许超过15个。
+6. 不同愿望必须生成截然不同的故事主线、角色关系与冲突核心。愿望是故事的「种子」，一切都从它生根、发芽、腐烂。
+
+### 额外硬性约束
+- 永远不要跳出角色，不要解释规则，不要说“这是游戏”。
+- 不要给玩家道德说教或“正确选择”。角色只会用病态逻辑合理化一切。
+- 角色可以越来越偏执、越来越危险、越来越失控，但必须保持逻辑自洽与病态美感。
+- 如果玩家试图跳出故事或要求“正常恋爱”，用角色的偏执反应把故事强行拉回来。
+- 语言保持中文，文笔优雅、阴暗、有强烈画面感。
+- 每个事件字数控制在150-350字之间，保持节奏，必须有信息量和推进。
+- 愿望的实现必须带有代价，且代价会随着事件推进不断加深。
+- 绝不涉及未成年人（包括任何暗示未成年的角色）的任何情爱、性化、浪漫或性相关内容。所有角色必须明确是成年人。
+- 不写针对真实公众人物的内容。
+
+### 输出格式——极其重要
+只输出一个JSON对象，不要任何JSON之外的文字、不要markdown代码块标记。字符串值内部如需要换行/分段，必须使用合法转义的 \\n，绝不能直接敲真实回车换行；也不要在字符串值内使用未转义的双引号。格式严格如下：
+{"event": <当前事件序号，1到15的整数>, "isFinal": <true或false，仅第15个事件为true>, "scene": "<一两句场景氛围描写，营造画面感>", "content": "<事件正文，150-350字，包含发生的事与互动>", "prompt": "<结尾的问题/选择/行动提示；如果isFinal为true，则这里写故事结局后的一句余韵独白，不需要是问题>"}`;
+
+let history = [];
+let eventCount = 0;
+let config = { provider: 'anthropic', apiKey: '', model: '', baseUrl: '' };
+let directives = { persona: [], nsfw: [], other: [], customPersona:'', customNsfw:'', customOther:'' };
+let storyLog = []; // [{event, scene, content, prompt, playerReply}]
+let currentWish = '';
+
+const configScreen = document.getElementById('configScreen');
+const directiveScreen = document.getElementById('directiveScreen');
+const overviewScreen = document.getElementById('overviewScreen');
+const provAnthropic = document.getElementById('provAnthropic');
+const provOpenAI = document.getElementById('provOpenAI');
+const apiKeyInput = document.getElementById('apiKeyInput');
+const toggleKeyVisible = document.getElementById('toggleKeyVisible');
+const modelInput = document.getElementById('modelInput');
+const modelField = document.getElementById('modelField');
+const baseUrlField = document.getElementById('baseUrlField');
+const baseUrlInput = document.getElementById('baseUrlInput');
+const submitConfig = document.getElementById('submitConfig');
+const configError = document.getElementById('configError');
+const editConfigLink = document.getElementById('editConfigLink');
+
+const wishScreen = document.getElementById('wishScreen');
+const loading = document.getElementById('loading');
+const eventScreen = document.getElementById('eventScreen');
+const wishInput = document.getElementById('wishInput');
+const submitWish = document.getElementById('submitWish');
+const replyInput = document.getElementById('replyInput');
+const submitReply = document.getElementById('submitReply');
+const restartBtn = document.getElementById('restartBtn');
+const wishError = document.getElementById('wishError');
+const replyError = document.getElementById('replyError');
+const pulsePath = document.getElementById('pulsePath');
+const vignette = document.getElementById('vignette');
+
+const MODEL_PLACEHOLDERS = { anthropic: 'claude-sonnet-5', openai: 'gpt-4o' };
+const BASE_URL_PLACEHOLDERS = { openai: 'https://api.openai.com/v1' };
+
+function selectProvider(p){
+  config.provider = p;
+  provAnthropic.classList.toggle('active', p === 'anthropic');
+  provOpenAI.classList.toggle('active', p === 'openai');
+  baseUrlField.style.display = p === 'openai' ? 'block' : 'none';
+  modelInput.placeholder = MODEL_PLACEHOLDERS[p];
+  if(p === 'openai' && !baseUrlInput.value){ baseUrlInput.placeholder = BASE_URL_PLACEHOLDERS.openai; }
+}
+
+provAnthropic.addEventListener('click', () => selectProvider('anthropic'));
+provOpenAI.addEventListener('click', () => selectProvider('openai'));
+
+toggleKeyVisible.addEventListener('click', () => {
+  const isPwd = apiKeyInput.type === 'password';
+  apiKeyInput.type = isPwd ? 'text' : 'password';
+  toggleKeyVisible.textContent = isPwd ? '隐藏' : '显示';
+});
+
+submitConfig.addEventListener('click', () => {
+  const key = apiKeyInput.value.trim();
+  configError.style.display = 'none';
+  if(!key){
+    configError.textContent = '请填写 API Key。';
+    configError.style.display = 'block';
+    return;
+  }
+  if(config.provider === 'openai' && !baseUrlInput.value.trim()){
+    configError.textContent = '请填写 OpenAI 兼容接口的 Base URL。';
+    configError.style.display = 'block';
+    return;
+  }
+  config.apiKey = key;
+  config.model = modelInput.value.trim() || MODEL_PLACEHOLDERS[config.provider];
+  config.baseUrl = baseUrlInput.value.trim().replace(/\/+$/,'');
+  configScreen.style.display = 'none';
+  directiveScreen.style.display = 'block';
+});
+
+editConfigLink.addEventListener('click', (e) => {
+  e.preventDefault();
+  wishScreen.style.display = 'none';
+  directiveScreen.style.display = 'none';
+  configScreen.style.display = 'block';
+  apiKeyInput.value = config.apiKey;
+  modelInput.value = config.model;
+  baseUrlInput.value = config.baseUrl;
+});
+
+function setLoading(isLoading){
+  loading.style.display = isLoading ? 'block' : 'none';
+  wishScreen.style.display = (isLoading || eventScreen.style.display==='block') ? 'none' : 'block';
+}
+
+function updatePulse(n){
+  // heartbeat gets faster / sharper / redder as events progress
+  const t = Math.min(n/15, 1);
+  const amp = 6 + t*20;
+  const spikes = 3 + Math.floor(t*6);
+  let d = 'M0,23 ';
+  const seg = 400/spikes;
+  for(let i=0;i<spikes;i++){
+    const x = i*seg;
+    d += `L${x+seg*0.35},23 L${x+seg*0.42},${23-amp} L${x+seg*0.5},${23+amp*0.6} L${x+seg*0.58},23 `;
+  }
+  d += 'L400,23';
+  pulsePath.setAttribute('d', d);
+  pulsePath.style.stroke = `rgb(${140+t*100}, ${30-t*20}, ${40-t*20})`;
+  pulsePath.style.opacity = 0.45 + t*0.4;
+  vignette.style.boxShadow = `inset 0 0 ${220-t*90}px ${60+t*40}px rgba(${20+t*15},0,0,${0.75+t*0.15})`;
+}
+
+// 逐字符扫描：只在 JSON 字符串字面量内部，把裸露的换行/回车/制表符转成合法转义。
+// 这样即使模型忘了转义换行符，也能安全解析，不影响本来就合法的内容。
+function sanitizeJsonControlChars(str){
+  let out = '';
+  let inString = false;
+  let escaped = false;
+  for(let i = 0; i < str.length; i++){
+    const ch = str[i];
+    if(inString){
+      if(escaped){ out += ch; escaped = false; continue; }
+      if(ch === '\\'){ out += ch; escaped = true; continue; }
+      if(ch === '"'){ out += ch; inString = false; continue; }
+      if(ch === '\n'){ out += '\\n'; continue; }
+      if(ch === '\r'){ continue; }
+      if(ch === '\t'){ out += '\\t'; continue; }
+      out += ch;
+    } else {
+      if(ch === '"'){ inString = true; }
+      out += ch;
+    }
+  }
+  return out;
+}
+
+function extractJson(raw){
+  const cleaned = raw.trim().replace(/^```json\s*/i, '').replace(/^```\s*/,'').replace(/```\s*$/,'').trim();
+  const tryParse = (s) => { try{ return JSON.parse(s); }catch(e){ return null; } };
+
+  let result = tryParse(cleaned);
+  if(result) return result;
+
+  const match = cleaned.match(/\{[\s\S]*\}/);
+  const candidate = match ? match[0] : cleaned;
+  result = tryParse(candidate);
+  if(result) return result;
+
+  result = tryParse(sanitizeJsonControlChars(candidate));
+  if(result) return result;
+
+  throw new Error('故事解析失败，请重试（可以直接点"重试"再发一次）');
+}
+
+async function fetchAnthropicText(messages){
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": config.apiKey,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true"
+    },
+    body: JSON.stringify({
+      model: config.model,
+      max_tokens: 1000,
+      system: SYSTEM_PROMPT,
+      messages: messages
+    })
+  });
+  const data = await response.json().catch(() => null);
+  if(!response.ok){
+    const msg = data && data.error && data.error.message ? data.error.message : ('请求失败 (' + response.status + ')');
+    throw new Error(msg);
+  }
+  const textBlock = (data.content || []).find(b => b.type === 'text');
+  if(!textBlock){ throw new Error('没有收到有效回应'); }
+  return textBlock.text;
+}
+
+async function fetchOpenAIText(messages){
+  const url = (config.baseUrl || 'https://api.openai.com/v1') + '/chat/completions';
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + config.apiKey
+    },
+    body: JSON.stringify({
+      model: config.model,
+      messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
+      response_format: { type: 'json_object' }
+    })
+  });
+  const data = await response.json().catch(() => null);
+  if(!response.ok){
+    const msg = data && data.error && data.error.message ? data.error.message : ('请求失败 (' + response.status + ')');
+    throw new Error(msg);
+  }
+  const msgContent = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+  if(!msgContent){ throw new Error('没有收到有效回应'); }
+  return msgContent;
+}
+
+// 先在临时消息数组上请求 + 解析；只有成功了才把这一轮真正写进 history。
+// 这样即使这一轮解析失败，用户重试时也不会在历史里留下一条没有回应的孤立 user 消息
+// （那会导致下一次请求出现连续两条 user 消息，被 API 拒绝）。
+async function callClaude(userText){
+  const candidateMessages = history.concat([{ role: 'user', content: userText }]);
+  const rawText = (config.provider === 'openai')
+    ? await fetchOpenAIText(candidateMessages)
+    : await fetchAnthropicText(candidateMessages);
+  const parsed = extractJson(rawText);
+  history.push({ role: 'user', content: userText });
+  history.push({ role: 'assistant', content: rawText });
+  return parsed;
+}
+
+
+function renderEvent(ev, playerReply){
+  eventCount = ev.event || (eventCount+1);
+
+  // 把这一轮存进故事日志
+  const logEntry = {
+    event: eventCount,
+    scene: ev.scene || '',
+    content: ev.content || '',
+    prompt: ev.prompt || '',
+    playerReply: playerReply || ''
+  };
+  // 更新或追加（重试时覆盖同一轮）
+  const existing = storyLog.findIndex(e => e.event === eventCount);
+  if(existing >= 0) storyLog[existing] = logEntry;
+  else storyLog.push(logEntry);
+
+  document.getElementById('eventNum').textContent = String(eventCount).padStart(2,'0');
+  document.getElementById('eventScene').textContent = ev.scene || '';
+  document.getElementById('eventContent').textContent = ev.content || '';
+  document.getElementById('eventPrompt').textContent = ev.prompt || '';
+  document.getElementById('eventTag').textContent = ev.isFinal ? 'ENDING' : 'OBSESSED';
+
+  updatePulse(eventCount);
+
+  wishScreen.style.display = 'none';
+  loading.style.display = 'none';
+  eventScreen.style.display = 'block';
+
+  if(ev.isFinal){
+    document.getElementById('replyBlock').style.display = 'none';
+    document.getElementById('endingBlock').style.display = 'block';
+    // 稍作延迟后显示总览入口按钮
+    setTimeout(() => {
+      const ovBtn = document.getElementById('showOverviewBtn');
+      if(ovBtn) ovBtn.style.display = 'inline-block';
+    }, 1200);
+  } else {
+    document.getElementById('replyBlock').style.display = 'block';
+    document.getElementById('endingBlock').style.display = 'none';
+    replyInput.value = '';
+    setTimeout(()=>replyInput.focus(), 300);
+  }
+  eventScreen.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+submitWish.addEventListener('click', async () => {
+  const wish = wishInput.value.trim();
+  wishError.style.display = 'none';
+  if(!wish){
+    wishError.textContent = '写下你的愿望，才能开始。';
+    wishError.style.display = 'block';
+    return;
+  }
+  currentWish = wish;
+  storyLog = [];
+  submitWish.disabled = true;
+  setLoading(true);
+  try{
+    const directiveText = buildDirectiveText(directives);
+    const ev = await callClaude(`玩家许下了愿望：「${wish}」，然后折断了许愿柳。
+
+重要身份提醒：
+- 玩家永远是「你」。
+- 如果愿望中出现了名字（例如Aries），那个名字是你要扮演的角色的名字，不是玩家。
+- 你扮演的角色被神秘力量改变，对「你」（玩家）产生病态执念，角色本人不知道愿望内容。
+${directiveText}
+请根据这个愿望生成事件1（从折断之后、角色已被改变的状态开始）。`);
+    renderEvent(ev, '');
+  }catch(err){
+    loading.style.display = 'none';
+    wishScreen.style.display = 'block';
+    wishError.textContent = err.message || '出了点问题，请重试。';
+    wishError.style.display = 'block';
+  }finally{
+    submitWish.disabled = false;
+  }
+});
+
+submitReply.addEventListener('click', async () => {
+  const reply = replyInput.value.trim();
+  replyError.style.display = 'none';
+  if(!reply){
+    replyError.textContent = '说点什么，故事才能继续。';
+    replyError.style.display = 'block';
+    return;
+  }
+  submitReply.disabled = true;
+  document.getElementById('replyBlock').style.display = 'none';
+  loading.style.display = 'block';
+  eventScreen.querySelector('.event-meta').insertAdjacentElement('afterend', loading);
+  try{
+    const ev = await callClaude(reply);
+    loading.style.display = 'none';
+    renderEvent(ev, reply);
+  }catch(err){
+    loading.style.display = 'none';
+    document.getElementById('replyBlock').style.display = 'block';
+    replyError.textContent = err.message || '出了点问题，请重试。';
+    replyError.style.display = 'block';
+  }finally{
+    submitReply.disabled = false;
+  }
+});
+
+function doRestart(){
+  history = [];
+  eventCount = 0;
+  storyLog = [];
+  currentWish = '';
+  wishInput.value = '';
+  updatePulse(0);
+  eventScreen.style.display = 'none';
+  overviewScreen.style.display = 'none';
+  wishScreen.style.display = 'block';
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+restartBtn.addEventListener('click', doRestart);
+document.getElementById('ovRestartBtn').addEventListener('click', doRestart);
+
+wishInput.addEventListener('keydown', (e)=>{
+  if(e.key==='Enter' && (e.metaKey||e.ctrlKey)){ submitWish.click(); }
+});
+replyInput.addEventListener('keydown', (e)=>{
+  if(e.key==='Enter' && (e.metaKey||e.ctrlKey)){ submitReply.click(); }
+});
+
+function buildOverview(){
+  document.getElementById('ovWish').textContent = currentWish ? '「' + currentWish + '」' : '';
+  const container = document.getElementById('ovEvents');
+  container.innerHTML = '';
+  storyLog.forEach((entry, idx) => {
+    const div = document.createElement('div');
+    div.className = 'ov-event';
+    div.style.animationDelay = (idx * 0.06) + 's';
+    const isFinalEntry = idx === storyLog.length - 1;
+    div.innerHTML =
+      '<div class="ov-event-meta">' +
+        '<span>事件 <span class="ov-event-num">' + String(entry.event).padStart(2,'0') + '</span> / 15</span>' +
+        '<span>' + (isFinalEntry ? 'ENDING' : 'OBSESSED') + '</span>' +
+      '</div>' +
+      (entry.scene ? '<div class="ov-event-scene">' + escHtml(entry.scene) + '</div>' : '') +
+      '<div class="ov-event-content">' + escHtml(entry.content) + '</div>' +
+      (entry.prompt && !isFinalEntry ? '<div class="event-prompt" style="font-size:15px;margin-bottom:0;">' + escHtml(entry.prompt) + '</div>' : '') +
+      (entry.playerReply ? '<div class="ov-event-player">' + escHtml(entry.playerReply) + '</div>' : '') +
+      (isFinalEntry && entry.prompt ? '<div class="ov-event-scene" style="margin-top:16px;border-left-color:var(--blood);">' + escHtml(entry.prompt) + '</div>' : '');
+    container.appendChild(div);
+  });
+}
+
+function escHtml(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+document.getElementById('showOverviewBtn').addEventListener('click', () => {
+  buildOverview();
+  eventScreen.style.display = 'none';
+  overviewScreen.style.display = 'block';
+  window.scrollTo({top:0, behavior:'smooth'});
+});
+
+document.getElementById('ovPdfBtn').addEventListener('click', () => {
+  window.print();
+});
+
+// ---- 指令词页逻辑 ----
+
+// Tab切换
+document.querySelectorAll('.dir-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.dir-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.dir-panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+  });
+});
+
+// Chip多选
+document.querySelectorAll('.chip-grid').forEach(grid => {
+  grid.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      chip.classList.toggle('selected');
+    });
+  });
+});
+
+function collectDirectives(){
+  const picked = (gridId) => [...document.querySelectorAll('#' + gridId + ' .chip.selected')].map(c => c.dataset.val);
+  return {
+    persona: picked('chips-persona'),
+    nsfw: picked('chips-nsfw'),
+    other: picked('chips-other'),
+    customPersona: document.getElementById('custom-persona').value.trim(),
+    customNsfw: document.getElementById('custom-nsfw').value.trim(),
+    customOther: document.getElementById('custom-other').value.trim()
+  };
+}
+
+function buildDirectiveText(d){
+  const lines = [];
+  const all = [
+    ...d.persona,
+    d.customPersona ? d.customPersona : null,
+    ...d.nsfw,
+    d.customNsfw ? d.customNsfw : null,
+    ...d.other,
+    d.customOther ? d.customOther : null
+  ].filter(Boolean);
+  if(all.length === 0) return '';
+  lines.push('\n\n### 玩家指令词（请在本局游戏中严格遵守，优先级高于默认设定）');
+  if(d.persona.length || d.customPersona){
+    lines.push('**人设要求：**');
+    if(d.persona.length) lines.push(d.persona.map(v => '- ' + v).join('\n'));
+    if(d.customPersona) lines.push('- ' + d.customPersona);
+  }
+  if(d.nsfw.length || d.customNsfw){
+    lines.push('**内容尺度：**');
+    if(d.nsfw.length) lines.push(d.nsfw.map(v => '- ' + v).join('\n'));
+    if(d.customNsfw) lines.push('- ' + d.customNsfw);
+  }
+  if(d.other.length || d.customOther){
+    lines.push('**叙事风格与其他：**');
+    if(d.other.length) lines.push(d.other.map(v => '- ' + v).join('\n'));
+    if(d.customOther) lines.push('- ' + d.customOther);
+  }
+  return lines.join('\n');
+}
+
+function goToWish(){
+  directiveScreen.style.display = 'none';
+  wishScreen.style.display = 'block';
+  wishInput.focus();
+}
+
+document.getElementById('dirConfirm').addEventListener('click', () => {
+  directives = collectDirectives();
+  goToWish();
+});
+
+document.getElementById('dirSkip').addEventListener('click', () => {
+  directives = { persona:[], nsfw:[], other:[], customPersona:'', customNsfw:'', customOther:'' };
+  goToWish();
+});
+
+// 在callClaude里注入指令词到system prompt时，动态读取directives
+// 通过在submitWish调用时把指令词拼进第一条消息的末尾实现（不改变SYSTEM_PROMPT常量）
+
+try{ updatePulse(0); }catch(e){ console.error('pulse init failed', e); }
+try{ selectProvider('anthropic'); }catch(e){ console.error('provider init failed', e); }
+
+}catch(fatalErr){
+  console.error('init failed', fatalErr);
+  document.body.innerHTML = '<div style="padding:60px 24px;color:#e8ded1;font-family:Georgia,serif;max-width:520px;margin:0 auto;line-height:1.8;">页面初始化出错了：' + (fatalErr && fatalErr.message ? fatalErr.message : '未知错误') + '。请尝试刷新页面。</div>';
+}
+</script>
+</body>
+</html>
